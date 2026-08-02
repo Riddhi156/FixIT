@@ -1,0 +1,150 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Parchment & Aubergine — a warmer, more couture take on the previous
+     cool-purple theme. Primary shifts from bright violet to a deep wine
+     aubergine; accent shifts from orange to a champagne bronze. */
+  --color-background: #f8f4ec;
+  --color-foreground: #1c1626;
+  --color-card: #ffffff;
+  --color-card-foreground: #1c1626;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1c1626;
+  --color-primary: #4a2545;
+  --color-primary-foreground: #f8f4ec;
+  --color-secondary: #efe8da;
+  --color-secondary-foreground: #3d3220;
+  --color-muted: #efe8da;
+  --color-muted-foreground: #6b6252;
+  --color-accent: #b8894a;
+  --color-accent-foreground: #ffffff;
+  --color-destructive: #b3413a;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e2d9c8;
+  --color-input: #e2d9c8;
+  --color-ring: #4a2545;
+
+  --radius-lg: 0.75rem;
+  --radius-md: calc(0.75rem - 3px);
+  --radius-sm: calc(0.75rem - 5px);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  .dark {
+    --color-background: #14101c;
+    --color-foreground: #f1ece0;
+    --color-card: #201a2b;
+    --color-card-foreground: #f1ece0;
+    --color-popover: #201a2b;
+    --color-popover-foreground: #f1ece0;
+    --color-primary: #c19bbd;
+    --color-primary-foreground: #14101c;
+    --color-secondary: #2a2334;
+    --color-secondary-foreground: #d8d2c4;
+    --color-muted: #2a2334;
+    --color-muted-foreground: #b1a89c;
+    --color-accent: #d9a962;
+    --color-accent-foreground: #14101c;
+    --color-destructive: #e08079;
+    --color-destructive-foreground: #14101c;
+    --color-border: #332b40;
+    --color-input: #332b40;
+    --color-ring: #c19bbd;
+  }
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    transition: background-color 0.3s, color 0.3s;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+  }
+  
+  .font-luxury {
+    font-family: 'Playfair Display', serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+}
+
+@layer utilities {
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent;
+  }
+
+  .glow {
+    @apply absolute inset-0 rounded-full blur-3xl;
+  }
+
+  .glow-sm {
+    @apply absolute inset-0 rounded-full blur-2xl;
+  }
+
+  .scrollbar-hide,
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Signature: a thin champagne-gold rule, used to mark a section or a
+     selected/featured state without adding another color to the page. */
+  .hairline-gold {
+    @apply border-t border-accent/40;
+  }
+
+  /* Small-caps, wide-tracked label used throughout for section eyebrows,
+     nav items and card meta — the app's one consistent typographic tic. */
+  .eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground;
+  }
+
+  .card-premium {
+    @apply bg-card border border-border rounded-lg shadow-[0_1px_2px_rgba(28,22,38,0.04)];
+  }
+}
+
+@media print {
+  .no-print,
+  aside,
+  header,
+  .lg\:col-span-5,
+  button,
+  .border-t.border-border\/40 {
+    display: none !important;
+  }
+  
+  body, html {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+  
+  .lg\:col-span-7 {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+}

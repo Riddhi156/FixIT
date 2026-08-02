@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.devdb/
+uploads/*
+!uploads/.gitkeep
+*.tsbuildinfo

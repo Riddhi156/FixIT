@@ -1,0 +1,61 @@
+{
+  "name": "@fixit/api",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "dev:db": "node scripts/dev-db.mjs",
+    "dev:all": "echo 'Run these in three terminals: npm run dev:db | npm run dev | npm run worker'",
+    "worker": "tsx watch src/queues/worker.ts",
+    "worker:prod": "node dist/queues/worker.js",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:setup-db": "tsx scripts/setupTestDb.ts",
+    "loadtest": "tsx scripts/loadTest.ts",
+    "mint-token": "tsx scripts/mintToken.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.68.0",
+    "@google/generative-ai": "^0.21.0",
+    "@sentry/node": "^8.55.2",
+    "bullmq": "^5.81.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^13.10.0",
+    "ioredis": "^5.11.1",
+    "jose": "^5.10.0",
+    "multer": "^2.0.0",
+    "pg": "^8.12.0",
+    "pino": "^9.14.0",
+    "rate-limiter-flexible": "^5.0.5",
+    "sharp": "^0.33.5",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/autocannon": "^7.12.7",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^20.14.0",
+    "@types/pg": "^8.11.6",
+    "@types/supertest": "^6.0.3",
+    "autocannon": "^7.15.0",
+    "embedded-postgres": "18.4.0-beta.17",
+    "supertest": "^7.2.2",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.9"
+  },
+  "allowScripts": {
+    "@embedded-postgres/darwin-x64@18.4.0-beta.17": true,
+    "esbuild@0.28.1": true,
+    "fsevents@2.3.3": true,
+    "sharp@0.33.5": true
+  }
+}

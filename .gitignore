@@ -1,0 +1,42 @@
+# ─── Secrets ────────────────────────────────────────────────────────────────
+# Every credential this project uses is read from the environment. Nothing
+# below is ever committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Firebase / Google service-account key files.
+service-account*.json
+firebase-adminsdk*.json
+gcp-*.json
+
+# ─── Dependencies & build output ─────────────────────────────────────────────
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# ─── Local databases & caches ───────────────────────────────────────────────
+.devdb/
+*.rdb
+dump.rdb
+.vitest/
+coverage/
+
+# ─── Uploads (user content, not source) ─────────────────────────────────────
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ─── Logs ───────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+logs/
+
+# ─── OS / editor noise ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
