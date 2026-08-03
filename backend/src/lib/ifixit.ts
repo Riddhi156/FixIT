@@ -5,7 +5,7 @@
  */
 
 const IFIXIT_BASE = "https://www.ifixit.com/api/2.0";
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 2500;
 
 async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController();

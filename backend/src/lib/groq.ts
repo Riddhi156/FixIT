@@ -104,6 +104,7 @@ async function resilientChatCompletion(opts: {
         const res = await fetch(provider.baseUrl, {
           method: "POST",
           headers,
+          signal: AbortSignal.timeout(5000),
           body: JSON.stringify({
             model: provider.model,
             messages: opts.messages,
@@ -114,7 +115,7 @@ async function resilientChatCompletion(opts: {
 
         if (!res.ok) {
           const detail = await res.text().catch(() => res.statusText);
-          throw new Error(`HTTP ${res.status}: ${detail}`);
+          throw new Error(`HTTP ${res.status}: ${detail.slice(0, 150)}`);
         }
 
         const data = (await res.json()) as {
@@ -145,13 +146,17 @@ async function resilientChatCompletion(opts: {
         const fullPrompt = (systemPrompt ? `SYSTEM INSTRUCTIONS:\n${systemPrompt}\n\n` : "") + promptText;
         const model = client.getGenerativeModel({ model: provider.model });
         
-        const result = await model.generateContent({
+        const resultPromise = model.generateContent({
           contents: [{ role: "user", parts: [{ text: fullPrompt }] }],
           generationConfig: {
             maxOutputTokens: opts.maxTokens ?? 1000,
             temperature: opts.temperature ?? 0.2,
           },
         });
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Gemini generation timed out after 5000ms")), 5000)
+        );
+        const result = await Promise.race([resultPromise, timeoutPromise]);
         
         const content = result.response.text();
         if (!content) {

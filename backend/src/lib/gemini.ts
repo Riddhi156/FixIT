@@ -45,6 +45,7 @@ async function describeImageWithOmniRouter(
   const res = await fetch(env.omniRouterBaseUrl, {
     method: "POST",
     headers,
+    signal: AbortSignal.timeout(4500),
     body: JSON.stringify({
       model: env.omniRouterDiagnosisModel,
       messages: [
@@ -77,41 +78,96 @@ async function describeImageWithOmniRouter(
   return content?.trim() || null;
 }
 
+async function describeImageWithGroq(
+  imageBase64Jpeg: string,
+  userText = "",
+): Promise<string | null> {
+  if (!env.groqApiKey) return null;
+  const prompt = userText ? `User says: ${userText}\n\n${VISION_PROMPT}` : VISION_PROMPT;
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.groqApiKey}`,
+      },
+      signal: AbortSignal.timeout(4500),
+      body: JSON.stringify({
+        model: "llama-3.2-11b-vision-preview",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imageBase64Jpeg}` } },
+            ],
+          },
+        ],
+        max_tokens: 200,
+        temperature: 0.2,
+      }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => res.statusText);
+      console.warn(`[Stage 1 - Groq Vision] API error (${res.status}): ${detail.slice(0, 150)}`);
+      return null;
+    }
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const content = data.choices?.[0]?.message?.content;
+    return content?.trim() || null;
+  } catch (err: any) {
+    console.warn(`[Stage 1 - Groq Vision] Failed or timed out:`, err?.message || err);
+    return null;
+  }
+}
+
 const ROBUST_FALLBACK_DESCRIPTION = "A residential household repair item (such as a plumbing bathroom fixture, water heating system, or electrical wall appliance) exhibiting visible signs of component degradation, worn valve seals, and structural faults requiring standard professional technician diagnostics and part replacement.";
 
 /**
- * Stage 1 — Gemini vision: turn an image into a short factual description.
- * Retries up to 2 extra times (3 attempts total) on rate-limit errors,
- * backing off 15s then 30s, exactly like the original.
+ * Stage 1 — Resilient Multi-Model Vision Pipeline:
+ * Primary: OpenRouter -> Backup 1: Groq Vision -> Backup 2: Google Gemini -> Fallback: Robust Context.
+ * All operations enforce strict 4.5s timeouts to prevent Netlify serverless gateway failures.
  */
 export async function describeImageWithGemini(
   imageBase64Jpeg: string,
   userText = "",
 ): Promise<string | null> {
+  // 1. Primary: OpenRouter (OmniRouter)
   if (env.omniRouterApiKey) {
     try {
       const omni = await describeImageWithOmniRouter(imageBase64Jpeg, userText);
       if (omni) {
-        console.log(`[Stage 1 - OmniRouter] Description: ${omni}`);
+        console.log(`[Stage 1 - OpenRouter] Success Description: ${omni}`);
         return omni;
       }
-    } catch (omniErr) {
-      console.error("[Stage 1 - OmniRouter] Exception occurred, falling back:", omniErr);
+    } catch (omniErr: any) {
+      console.warn("[Stage 1 - OpenRouter] Timed out or failed, switching to backup providers:", omniErr?.message || omniErr);
     }
-    console.warn("[Stage 1 - AI Fallback] OpenRouter/OmniRouter vision failed. Switching to Google Gemini Vision backup provider...");
   }
 
+  // 2. Backup 1: Groq Vision
+  if (env.groqApiKey) {
+    console.log("[Stage 1 - AI Fallback] Attempting Backup 1 (Groq Cloud Vision)...");
+    const groqDesc = await describeImageWithGroq(imageBase64Jpeg, userText);
+    if (groqDesc) {
+      console.log(`[Stage 1 - Groq Vision] Success Description: ${groqDesc}`);
+      return groqDesc;
+    }
+    console.warn("[Stage 1 - AI Fallback] Groq Vision failed or unsupported model. Switching to Google Gemini Vision backup...");
+  }
+
+  // 3. Backup 2: Google Gemini Vision
   const model = getGeminiModel();
   if (!model) {
-    console.error("[gemini] GOOGLE_API_KEY is not configured");
+    console.warn("[Stage 1 - Gemini] GOOGLE_API_KEY is not configured or unreachable; applying robust fallback description.");
     return ROBUST_FALLBACK_DESCRIPTION;
   }
 
   const prompt = userText ? `User says: ${userText}\n\n${VISION_PROMPT}` : VISION_PROMPT;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await model.generateContent({
+      const resultPromise = model.generateContent({
         contents: [
           {
             role: "user",
@@ -123,18 +179,19 @@ export async function describeImageWithGemini(
         ],
         generationConfig: { maxOutputTokens: 200 },
       });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Gemini generation timed out after 4500ms")), 4500)
+      );
+      const result = await Promise.race([resultPromise, timeoutPromise]);
       const raw = result.response.text().trim();
-      console.log(`[Stage 1 - Gemini] Description: ${raw}`);
+      console.log(`[Stage 1 - Gemini Vision] Success Description: ${raw}`);
       return raw;
-    } catch (err) {
+    } catch (err: any) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error(`[Stage 1 - Gemini] Attempt ${attempt + 1} failed: ${message.slice(0, 150)}`);
-      // Use \b to ensure we match words like 'rate' and 'quota', not 'generatelanguage'
+      console.warn(`[Stage 1 - Gemini] Attempt ${attempt + 1} failed or timed out: ${message.slice(0, 150)}`);
       const isRateLimited = /429|\bquota\b|\brate\b/i.test(message);
-      if (isRateLimited && attempt < 2) {
-        const wait = 2000 * (attempt + 1); // 2s, 4s (instead of 15s, 30s)
-        console.log(`[Stage 1 - Gemini] Retrying in ${wait / 1000}s...`);
-        await sleep(wait);
+      if (isRateLimited && attempt < 1) {
+        await sleep(800);
         continue;
       }
       return ROBUST_FALLBACK_DESCRIPTION;
