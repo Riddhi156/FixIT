@@ -1,12 +1,13 @@
 import dotenv from "dotenv";
+import path from "node:path";
 
 const rawDatabaseUrlBeforeDotenv = process.env.DATABASE_URL;
 export const isRender = process.env.RENDER === "true";
 
-// Do not load local .env files in production environments or on Render hosting
-if (process.env.NODE_ENV !== "production" && !isRender) {
-  dotenv.config();
-}
+// Load fallback .env files from current working directory or bundle directory if present
+dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, ".env") });
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 export const dbUrlFromHostEnv = Boolean(
   rawDatabaseUrlBeforeDotenv && rawDatabaseUrlBeforeDotenv.trim() !== "",

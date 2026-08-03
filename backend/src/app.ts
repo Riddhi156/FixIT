@@ -76,13 +76,14 @@ export function createApp(): Express {
 
   // Health / readiness — really checks Postgres and Redis.
   app.use("/health", healthRouter);
+  app.use("/api/health", healthRouter);
 
   // ─── Web frontend surface (High priority for SPA operations) ──────────────
   app.use("/api/auth", fixit2AuthRouter);
   app.use("/api", fixit2BookingsRouter);
   app.use("/api", fixit2HomeRouter);
   app.use("/api", fixit2DiagnosisRouter);
-  app.use("/diagnose", fixit2DiagnosisRouter); // Direct alias for diagnosis tool
+  app.use("/", fixit2DiagnosisRouter); // Direct root alias for /diagnose and /ai-chat endpoints
 
   app.use("/auth", authRouter);
   app.use("/worker", workerRouter);

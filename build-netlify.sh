@@ -60,6 +60,14 @@ mkdir -p netlify-deploy-folder/netlify/functions
 cp netlify/functions/api.js netlify-deploy-folder/.netlify/functions/
 cp netlify/functions/api.js netlify-deploy-folder/netlify/functions/
 
+# Automatically package environment secrets into standalone serverless bundle if present
+if [ -f "backend/.env" ]; then
+    echo "--> Packaging local backend/.env keys into Netlify functions bundle..."
+    cp backend/.env netlify/functions/.env 2>/dev/null || true
+    cp backend/.env netlify-deploy-folder/.netlify/functions/.env
+    cp backend/.env netlify-deploy-folder/netlify/functions/.env
+fi
+
 # Generate dedicated Netlify config for the pre-built deployment package (NO build command needed!)
 cat << 'EOF' > netlify-deploy-folder/netlify.toml
 # ==============================================================================
