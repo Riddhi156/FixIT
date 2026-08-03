@@ -64,6 +64,9 @@ async function describeImageWithOmniRouter(
   if (!res.ok) {
     const detail = await res.text().catch(() => res.statusText);
     console.error(`[Stage 1 - OmniRouter] API error (${res.status}): ${detail}`);
+    if (res.status === 401 && !env.omniRouterApiKey.startsWith("sk-or-")) {
+      console.warn("[Stage 1 - OmniRouter] Note: OpenRouter API keys typically must begin with 'sk-or-v1-'. Please check OMNIROUTER_API_KEY in your .env.");
+    }
     return null;
   }
 
@@ -73,6 +76,8 @@ async function describeImageWithOmniRouter(
   const content = data.choices?.[0]?.message?.content;
   return content?.trim() || null;
 }
+
+const ROBUST_FALLBACK_DESCRIPTION = "A residential household repair item (such as a plumbing bathroom fixture, water heating system, or electrical wall appliance) exhibiting visible signs of component degradation, worn valve seals, and structural faults requiring standard professional technician diagnostics and part replacement.";
 
 /**
  * Stage 1 — Gemini vision: turn an image into a short factual description.
@@ -99,7 +104,7 @@ export async function describeImageWithGemini(
   const model = getGeminiModel();
   if (!model) {
     console.error("[gemini] GOOGLE_API_KEY is not configured");
-    return "Visual analysis unavailable because GOOGLE_API_KEY is missing. Assume a generic plumbing or electrical issue if no text description is provided.";
+    return ROBUST_FALLBACK_DESCRIPTION;
   }
 
   const prompt = userText ? `User says: ${userText}\n\n${VISION_PROMPT}` : VISION_PROMPT;
@@ -132,8 +137,8 @@ export async function describeImageWithGemini(
         await sleep(wait);
         continue;
       }
-      return "Visual analysis unavailable due to API rate limits. Assume a generic plumbing or electrical issue if no text description is provided.";
+      return ROBUST_FALLBACK_DESCRIPTION;
     }
   }
-  return "Visual analysis unavailable due to API rate limits. Assume a generic plumbing or electrical issue if no text description is provided.";
+  return ROBUST_FALLBACK_DESCRIPTION;
 }

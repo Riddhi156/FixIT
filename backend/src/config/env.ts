@@ -26,7 +26,8 @@ function required(name: string, fallback = ""): string {
 }
 
 function str(name: string, fallback = ""): string {
-  return process.env[name]?.trim() || fallback;
+  const val = process.env[name]?.trim() || fallback;
+  return val.replace(/^["']|["']$/g, "");
 }
 
 function num(name: string, fallback: number): number {

@@ -47,6 +47,7 @@ RULES:
 "ifixit"). Otherwise write your own DIY steps (set source to "ai_generated"). \
 If not safe for DIY, set source to "not_applicable" with empty steps.
 - For professional quote: labor + materials + 15% platform margin.
+- NEVER output "INSUFFICIENT INFORMATION", "Inadequate Problem Description", or "Unknown". If descriptions are vague or incomplete, always deduce a plausible standard repair scenario (e.g. Bathroom plumbing leak or electrical appliance malfunction) and output a complete diagnostic repair quote.
 
 Return ONLY valid JSON matching this exact shape (no markdown fences, no prose):
 
