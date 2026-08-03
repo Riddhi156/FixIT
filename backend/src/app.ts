@@ -21,6 +21,8 @@ import { fixit2BookingsRouter } from "./routes/fixit2/bookings";
 import { fixit2HomeRouter } from "./routes/fixit2/home";
 import { fixit2DiagnosisRouter } from "./routes/fixit2/diagnosis";
 import { UPLOADS_DIR } from "./utils/image";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
 /**
  * Builds the Express app. Separated from index.ts so the integration tests can
@@ -31,10 +33,20 @@ export function createApp(): Express {
 
   const app = express();
 
-  // Behind a load balancer / Render / Railway, so req.ip reflects the real
+  // Behind a load balancer / Render / Railway / Netlify Functions, so req.ip reflects the real
   // client rather than the proxy.
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
+
+  // Normalize Netlify function path prefix when running in serverless environment
+  app.use((req, _res, next) => {
+    if (req.url.startsWith("/.netlify/functions/api")) {
+      req.url = req.url.replace("/.netlify/functions/api", "") || "/";
+    } else if (req.url.startsWith("/.netlify/functions/server")) {
+      req.url = req.url.replace("/.netlify/functions/server", "") || "/";
+    }
+    next();
+  });
 
   app.use(sentryRequestHandler());
 
@@ -94,6 +106,35 @@ export function createApp(): Express {
       },
     }),
   );
+
+  // ─── Single-Port Full-Stack Serving (Combined Deployment) ────────────────
+  // Automatically detect and statically serve the compiled React SPA frontend.
+  const clientPaths = [
+    path.resolve(process.cwd(), "public"),
+    path.resolve(process.cwd(), "../frontend/dist"),
+    path.resolve(__dirname, "../public"),
+    path.resolve(__dirname, "../../frontend/dist"),
+    path.resolve(__dirname, "public"),
+  ];
+  const clientDist = clientPaths.find((p) => existsSync(path.join(p, "index.html")));
+  if (clientDist) {
+    console.log(`[app] statically serving frontend UI from: ${clientDist}`);
+    app.use(express.static(clientDist));
+    // Fallback routing for React Router SPA navigation (e.g. /client/dashboard, /technician, etc.)
+    app.get("*", (req, res, next) => {
+      // Exclude API, webhooks, health probes, uploads, and explicit JSON request headers
+      if (
+        req.path.startsWith("/api") ||
+        req.path.startsWith("/health") ||
+        req.path.startsWith("/webhooks") ||
+        req.path.startsWith("/uploads") ||
+        req.headers.accept?.includes("application/json")
+      ) {
+        return next();
+      }
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
+  }
 
   app.use(notFound);
   app.use(sentryErrorHandler());

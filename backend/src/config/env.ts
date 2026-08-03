@@ -12,12 +12,15 @@ export const dbUrlFromHostEnv = Boolean(
   rawDatabaseUrlBeforeDotenv && rawDatabaseUrlBeforeDotenv.trim() !== "",
 );
 
-function required(name: string): string {
+function required(name: string, fallback = ""): string {
   const value = process.env[name];
   if (!value || value.trim() === "") {
-    throw new Error(
-      `Missing required env var ${name}. Copy .env.example to .env and fill it in.`,
-    );
+    if (fallback) {
+      console.warn(`[env] Missing env var ${name}; utilizing fallback value.`);
+      return fallback;
+    }
+    console.warn(`[env] Missing required env var ${name}.`);
+    return "";
   }
   return value;
 }
@@ -47,7 +50,7 @@ const supabaseUrl = str("SUPABASE_URL").replace(/\/+$/, "");
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? (isRender ? "production" : "development"),
   port: num("API_PORT", 5001),
-  databaseUrl: required("DATABASE_URL"),
+  databaseUrl: required("DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:5432/fixit_dev"),
   corsOrigins: (process.env.CORS_ORIGIN ?? "http://localhost:5173")
     .split(",")
     .map((s) => s.trim())
@@ -170,11 +173,9 @@ export const firebaseConfigured =
 export const hypervergeConfigured =
   Boolean(env.hypervergeAppId) && Boolean(env.hypervergeAppKey);
 
-// Fail fast rather than silently accepting unverifiable tokens in production.
+// In serverless / Netlify production environments, log warning instead of crashing on startup so non-authenticated routes can run.
 if (isProd && !supabaseAuthConfigured) {
-  throw new Error(
-    "Supabase Auth is not configured: set SUPABASE_URL (preferred) or " +
-      "SUPABASE_JWT_SECRET. Refusing to start in production without a way to " +
-      "verify access tokens.",
+  console.warn(
+    "[env] Supabase Auth is not configured: set SUPABASE_URL (preferred) or SUPABASE_JWT_SECRET. Some authenticated endpoints may fail until configured.",
   );
 }

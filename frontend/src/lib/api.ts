@@ -8,17 +8,24 @@ import { Capacitor } from '@capacitor/core';
  */
 function resolveApiBase(): string {
   const customEnvUrl = import.meta.env.VITE_API_URL;
-  if (customEnvUrl) {
-    return customEnvUrl;
+  if (customEnvUrl !== undefined && customEnvUrl.trim() !== "") {
+    return customEnvUrl.trim().replace(/\/+$/, "");
   }
 
-  // Handle native mobile environments
+  // Handle native mobile environments via Capacitor
   if (Capacitor.isNativePlatform()) {
     const platform = Capacitor.getPlatform();
     if (platform === 'android') {
       // Android emulator host loopback IP
-      return "http://10.0.2.2:5001";
+      return "http://10.0.2.2:5000";
     }
+    return "http://localhost:5000";
+  }
+
+  // In production web browser builds (served directly by the FixIt Express backend),
+  // return empty string so all API calls are relative to the current domain & port.
+  if (import.meta.env.PROD) {
+    return "";
   }
 
   // Standard web browser development default

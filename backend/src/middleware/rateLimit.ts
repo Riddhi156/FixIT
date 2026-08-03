@@ -20,6 +20,14 @@ import { ApiError } from "./errorHandler";
 
 function makeLimiter(keyPrefix: string, points: number, duration: number): RateLimiterAbstract {
   const insuranceLimiter = new RateLimiterMemory({ points, duration });
+  // In Netlify / AWS Lambda or serverless environments with default localhost Redis, use in-memory rate limiting directly
+  if (
+    process.env.NETLIFY === "true" ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    (env.nodeEnv === "production" && (env.redisUrl.includes("127.0.0.1") || env.redisUrl.includes("localhost")))
+  ) {
+    return insuranceLimiter;
+  }
   try {
     return new RateLimiterRedis({
       storeClient: getRedis(),

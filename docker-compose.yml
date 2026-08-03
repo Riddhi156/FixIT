@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+  # ─── FixIt Unified Full-Stack Application (React UI + Express API) ──────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: fixit_app_prod
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://fixit:fixit@postgres:5432/fixit}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - fixit_uploads:/app/uploads
+      - fixit_logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - fixit_net
+
+  # ─── FixIt Background Worker (BullMQ Consumer & Matching Engine) ────────
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: fixit_worker_prod
+    restart: unless-stopped
+    command: ["node", "dist/queues/worker.js"]
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://fixit:fixit@postgres:5432/fixit}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - fixit_logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - fixit_net
+
+  # ─── PostgreSQL Database (Persistent storage for jobs & accounts) ───────
+  postgres:
+    image: postgres:16-alpine
+    container_name: fixit_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fixit
+      POSTGRES_USER: ${POSTGRES_USER:-fixit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fixit}
+    volumes:
+      - fixit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fixit} -d fixit"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fixit_net
+
+  # ─── Redis (High-speed caching, rate limiting & queue broker) ───────────
+  redis:
+    image: redis:7-alpine
+    container_name: fixit_redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - fixit_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - fixit_net
+
+volumes:
+  fixit_pgdata:
+  fixit_redis_data:
+  fixit_uploads:
+  fixit_logs:
+
+networks:
+  fixit_net:
+    driver: bridge

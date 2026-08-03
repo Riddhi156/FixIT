@@ -1,0 +1,23 @@
+{
+  "name": "fixit-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FixIt Combined Full-Stack Application (React/Vite Frontend + Express/BullMQ Backend)",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "install:all": "npm --prefix frontend ci && npm --prefix backend ci",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "build:netlify": "./build-netlify.sh",
+    "start": "npm --prefix backend start",
+    "start:local": "./start-local-server.sh",
+    "start:worker": "npm --prefix backend run start:worker",
+    "db:migrate": "npm --prefix backend run db:migrate:prod",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev:all"
+  },
+  "author": "Tanmay Khosla",
+  "license": "ISC"
+}

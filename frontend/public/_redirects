@@ -1,0 +1,21 @@
+# API and Backend Route mappings to Netlify Serverless Function
+/api/*         /.netlify/functions/api/:splat     200
+/auth/*        /.netlify/functions/api/:splat     200
+/diagnose      /.netlify/functions/api            200
+/diagnose/*    /.netlify/functions/api/:splat     200
+/health        /.netlify/functions/api            200
+/health/*      /.netlify/functions/api/:splat     200
+/worker/*      /.netlify/functions/api/:splat     200
+/jobs/*        /.netlify/functions/api/:splat     200
+/bookings/*    /.netlify/functions/api/:splat     200
+/payments/*    /.netlify/functions/api/:splat     200
+/webhooks/*    /.netlify/functions/api/:splat     200
+/kyc/*         /.netlify/functions/api/:splat     200
+/devices/*     /.netlify/functions/api/:splat     200
+/admin/*       /.netlify/functions/api/:splat     200
+/bids/*        /.netlify/functions/api/:splat     200
+/uploads/*     /.netlify/functions/api/:splat     200
+
+# React SPA fallback routing for Netlify deployment
+# Forwards any unresolved URL directly to index.html with HTTP status 200 (Rewrite)
+/*    /index.html    200

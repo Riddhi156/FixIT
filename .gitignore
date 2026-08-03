@@ -40,3 +40,9 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# ─── Netlify & deployment build artifacts ───────────────────────────────────
+netlify-deploy-folder/
+fixit-netlify-deploy.zip
+netlify/
+backend/public/
