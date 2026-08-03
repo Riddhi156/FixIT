@@ -97,7 +97,7 @@ function getFallbackDiagnosis(
   let material_cost = 500;
   let labor_estimate = 350;
 
-  if (text.includes("plumb") || text.includes("leak") || text.includes("water") || text.includes("pipe") || text.includes("tap") || text.includes("sink")) {
+  if (text.includes("plumb") || text.includes("leak") || text.includes("water") || text.includes("pipe") || text.includes("tap") || text.includes("sink") || text.includes("toilet") || text.includes("flush") || text.includes("drain") || text.includes("faucet") || text.includes("geyser") || text.includes("valve") || text.includes("cistern")) {
     category = "Plumbing";
     issue = "Leaking fixture & pressurized pipe joint seepage";
     root_cause = "Degradation of internal rubber gaskets and seal corrosion under water pressure";
@@ -109,7 +109,7 @@ function getFallbackDiagnosis(
     ];
     material_cost = 570;
     labor_estimate = 300;
-  } else if (text.includes("electr") || text.includes("spark") || text.includes("power") || text.includes("switch") || text.includes("light") || text.includes("fan")) {
+  } else if (text.includes("electr") || text.includes("spark") || text.includes("power") || text.includes("switch") || text.includes("light") || text.includes("fan") || text.includes("wire") || text.includes("fuse") || text.includes("current") || text.includes("voltage") || text.includes("socket")) {
     category = "Electrical";
     issue = "Circuit overloading & switchboard wiring oxidation";
     root_cause = "Loose terminal screw contacts resulting in micro-arcing and insulation heating";

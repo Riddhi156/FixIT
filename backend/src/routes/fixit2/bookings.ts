@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query, queryOne, withTransaction } from "../../db/pool";
 import { ApiError } from "../../middleware/errorHandler";
-import { asyncHandler, auth, requireAuth } from "../../middleware/auth";
+import { asyncHandler, auth, requireAuth, optionalAuth } from "../../middleware/auth";
 import {
   actorFor,
   createJob,
@@ -58,10 +58,11 @@ const technicianListHandler = asyncHandler(async (req, res) => {
   res.json(rows);
 });
 
-fixit2BookingsRouter.get("/technicians", requireAuth(), technicianListHandler);
+fixit2BookingsRouter.get("/technicians", optionalAuth, technicianListHandler);
+fixit2BookingsRouter.get("/technicians/match", optionalAuth, technicianListHandler);
 fixit2BookingsRouter.get(
   "/bookings/technicians",
-  requireAuth(),
+  optionalAuth,
   technicianListHandler,
 );
 

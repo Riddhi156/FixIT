@@ -292,24 +292,37 @@ export default function Diagnose() {
 
               {/* Thumbnail list */}
               {previews.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 mt-1">
-                  {previews.map((url, idx) => (
-                    <div key={idx} className="relative aspect-square border border-border overflow-hidden group">
-                      <img src={url} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removeFile(idx)}
-                        className="absolute top-1 right-1 bg-foreground/80 text-background p-1 hover:bg-red-600 transition"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                      {idx === 0 && (
-                        <span className="absolute bottom-1 left-1 bg-foreground text-background text-[7px] font-bold px-1 py-0.5 uppercase tracking-wider">
-                          Primary
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-3 gap-2 mt-1">
+                    {previews.map((url, idx) => (
+                      <div key={idx} className="relative aspect-square border border-border overflow-hidden group">
+                        <img src={url} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removeFile(idx)}
+                          className="absolute top-1 right-1 bg-foreground/80 text-background p-1 hover:bg-red-600 transition"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                        {idx === 0 && (
+                          <span className="absolute bottom-1 left-1 bg-foreground text-background text-[7px] font-bold px-1 py-0.5 uppercase tracking-wider">
+                            Primary
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {!result && !loading && (
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      className="w-full bg-foreground text-background hover:bg-foreground/90 font-black text-xs tracking-[0.15em] uppercase py-3.5 shadow-md flex items-center justify-center gap-2 transition border border-border/50 animate-bounce mt-1"
+                    >
+                      <Sparkles className="w-4 h-4 text-amber-400" />
+                      <span>CLICK HERE TO DIAGNOSE PHOTO</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
