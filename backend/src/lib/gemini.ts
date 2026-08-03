@@ -84,10 +84,14 @@ export async function describeImageWithGemini(
   userText = "",
 ): Promise<string | null> {
   if (env.omniRouterApiKey) {
-    const omni = await describeImageWithOmniRouter(imageBase64Jpeg, userText);
-    if (omni) {
-      console.log(`[Stage 1 - OmniRouter] Description: ${omni}`);
-      return omni;
+    try {
+      const omni = await describeImageWithOmniRouter(imageBase64Jpeg, userText);
+      if (omni) {
+        console.log(`[Stage 1 - OmniRouter] Description: ${omni}`);
+        return omni;
+      }
+    } catch (omniErr) {
+      console.error("[Stage 1 - OmniRouter] Exception occurred, falling back:", omniErr);
     }
     console.warn("[Stage 1 - AI Fallback] OpenRouter/OmniRouter vision failed. Switching to Google Gemini Vision backup provider...");
   }

@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 export function notFound(_req: Request, res: Response) {
-  res.status(404).json({ error: "Not found" });
+  res.status(404).json({ error: "Not found", detail: "Not found" });
 }
 
 // Express identifies error handlers by their 4-arg signature — keep `next`.
@@ -24,6 +24,7 @@ export function errorHandler(
   if (err instanceof ZodError) {
     return res.status(400).json({
       error: "Validation failed",
+      detail: "Validation failed: " + err.issues.map((i) => i.message).join(", "),
       details: err.issues.map((i) => ({
         path: i.path.join("."),
         message: i.message,
@@ -32,9 +33,10 @@ export function errorHandler(
   }
 
   if (err instanceof ApiError) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, detail: err.message });
   }
 
   console.error("[error] unhandled:", err);
-  return res.status(500).json({ error: "Internal server error" });
+  const msg = err instanceof Error ? err.message : "Internal server error";
+  return res.status(500).json({ error: msg, detail: msg });
 }

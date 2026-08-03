@@ -196,7 +196,7 @@ export default function Diagnose() {
       }))
     } catch (err: any) {
       console.error("Diagnosis error:", err)
-      const msg = err.response?.data?.detail || ""
+      const msg = err.response?.data?.error || err.response?.data?.detail || err.message || "Failed to analyze problem. Please try again."
       setError(msg)
     } finally {
       setLoading(false)
