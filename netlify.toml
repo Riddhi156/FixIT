@@ -3,6 +3,7 @@
 # ==============================================================================
 
 [build]
+  base = "."
   publish = "frontend/dist"
   command = "chmod +x ./build-netlify.sh && ./build-netlify.sh"
 

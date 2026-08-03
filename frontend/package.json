@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:netlify": "cd .. && chmod +x ./build-netlify.sh && ./build-netlify.sh",
     "lint": "oxlint",
     "preview": "vite preview"
   },
