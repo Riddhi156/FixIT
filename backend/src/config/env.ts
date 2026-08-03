@@ -1,6 +1,16 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+const rawDatabaseUrlBeforeDotenv = process.env.DATABASE_URL;
+export const isRender = process.env.RENDER === "true";
+
+// Do not load local .env files in production environments or on Render hosting
+if (process.env.NODE_ENV !== "production" && !isRender) {
+  dotenv.config();
+}
+
+export const dbUrlFromHostEnv = Boolean(
+  rawDatabaseUrlBeforeDotenv && rawDatabaseUrlBeforeDotenv.trim() !== "",
+);
 
 function required(name: string): string {
   const value = process.env[name];
@@ -35,7 +45,7 @@ function bool(name: string, fallback: boolean): boolean {
 const supabaseUrl = str("SUPABASE_URL").replace(/\/+$/, "");
 
 export const env = {
-  nodeEnv: process.env.NODE_ENV ?? "development",
+  nodeEnv: process.env.NODE_ENV ?? (isRender ? "production" : "development"),
   port: num("API_PORT", 5001),
   databaseUrl: required("DATABASE_URL"),
   corsOrigins: (process.env.CORS_ORIGIN ?? "http://localhost:5173")
@@ -125,7 +135,23 @@ export const env = {
   groqDiagnosisModel: str("GROQ_DIAGNOSIS_MODEL", "llama-3.3-70b-versatile"),
 };
 
-export const isProd = env.nodeEnv === "production";
+export const isProd = env.nodeEnv === "production" || isRender;
+
+function parseDbHostAndPort(dbUrl: string): { host: string; port: string } {
+  try {
+    const parsed = new URL(dbUrl);
+    return {
+      host: parsed.hostname || "unknown",
+      port: parsed.port || "5432",
+    };
+  } catch {
+    return { host: "unparseable-url", port: "unknown" };
+  }
+}
+
+const parsedDb = parseDbHostAndPort(env.databaseUrl);
+export const dbHost = parsedDb.host;
+export const dbPort = parsedDb.port;
 
 /** True when a Supabase token can actually be verified. */
 export const supabaseAuthConfigured =

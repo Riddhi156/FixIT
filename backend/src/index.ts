@@ -1,5 +1,5 @@
 import { createApp } from "./app";
-import { env } from "./config/env";
+import { env, dbHost, dbPort, dbUrlFromHostEnv, isRender } from "./config/env";
 import { runMigrations } from "./db/migrate";
 import { pool } from "./db/pool";
 import { closeRedis } from "./lib/redis";
@@ -8,6 +8,18 @@ import { startJobEventListener, stopJobEventListener } from "./events/jobEvents"
 import { closeQueues } from "./queues";
 
 async function main(): Promise<void> {
+  // Startup environment & database connection diagnostics (without secret leakage)
+  logger.info(
+    {
+      node_env: env.nodeEnv,
+      is_render: isRender,
+      database_host: dbHost,
+      database_port: dbPort,
+      db_url_from_host_env: dbUrlFromHostEnv,
+    },
+    "[startup] environment configuration initialized",
+  );
+
   // Schema first: the LISTEN/NOTIFY bridge and the queues below both assume
   // the current tables exist.
   const result = await runMigrations((msg) => logger.info(msg));
