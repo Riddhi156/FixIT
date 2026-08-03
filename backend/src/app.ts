@@ -6,7 +6,6 @@ import { requestLogger } from "./observability/requestLogger";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 import { healthRouter } from "./routes/health";
 import { authRouter } from "./routes/auth";
-import { diagnosisRouter } from "./routes/diagnosis";
 import { workerRouter } from "./routes/worker";
 import { jobsRouter } from "./routes/jobs";
 import { bidsRouter } from "./routes/bids";
@@ -40,10 +39,13 @@ export function createApp(): Express {
 
   // Normalize Netlify function path prefix when running in serverless environment
   app.use((req, _res, next) => {
-    if (req.url.startsWith("/.netlify/functions/api")) {
-      req.url = req.url.replace("/.netlify/functions/api", "") || "/";
-    } else if (req.url.startsWith("/.netlify/functions/server")) {
-      req.url = req.url.replace("/.netlify/functions/server", "") || "/";
+    if (req.url.startsWith("/.netlify/functions/api") || req.url.startsWith("/.netlify/functions/server")) {
+      let stripped = req.url.replace(/^\/\.netlify\/functions\/(api|server)/, "") || "/";
+      // Restore /api prefix if Netlify routing rules stripped it out during serverless forwarding
+      if (!stripped.startsWith("/api") && !stripped.startsWith("/uploads") && !stripped.startsWith("/webhooks") && !stripped.startsWith("/health") && !stripped.startsWith("/bids") && !stripped.startsWith("/worker") && !stripped.startsWith("/jobs") && !stripped.startsWith("/payments") && !stripped.startsWith("/kyc") && !stripped.startsWith("/devices") && !stripped.startsWith("/admin")) {
+        stripped = "/api" + (stripped.startsWith("/") ? "" : "/") + stripped;
+      }
+      req.url = stripped;
     }
     next();
   });
@@ -75,8 +77,14 @@ export function createApp(): Express {
   // Health / readiness — really checks Postgres and Redis.
   app.use("/health", healthRouter);
 
+  // ─── Web frontend surface (High priority for SPA operations) ──────────────
+  app.use("/api/auth", fixit2AuthRouter);
+  app.use("/api", fixit2BookingsRouter);
+  app.use("/api", fixit2HomeRouter);
+  app.use("/api", fixit2DiagnosisRouter);
+  app.use("/diagnose", fixit2DiagnosisRouter); // Direct alias for diagnosis tool
+
   app.use("/auth", authRouter);
-  app.use("/diagnose", diagnosisRouter);
   app.use("/worker", workerRouter);
   app.use("/jobs", jobsRouter);
   app.use("/payments", paymentsRouter);
@@ -87,12 +95,6 @@ export function createApp(): Express {
   // Legacy quote-and-choose flow.
   app.use("/bids", bidsRouter);
   app.use("/bookings", bookingsRouter);
-
-  // ─── Web frontend surface ─────────────────────────────────────────────────
-  app.use("/api/auth", fixit2AuthRouter);
-  app.use("/api", fixit2BookingsRouter);
-  app.use("/api", fixit2HomeRouter);
-  app.use("/api", fixit2DiagnosisRouter);
 
   // Uploaded diagnosis photos. Already EXIF-stripped at write time.
   app.use(
