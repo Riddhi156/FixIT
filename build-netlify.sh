@@ -59,7 +59,107 @@ mkdir -p netlify-deploy-folder/.netlify/functions
 mkdir -p netlify-deploy-folder/netlify/functions
 cp netlify/functions/api.js netlify-deploy-folder/.netlify/functions/
 cp netlify/functions/api.js netlify-deploy-folder/netlify/functions/
-cp netlify.toml netlify-deploy-folder/ 2>/dev/null || true
+
+# Generate dedicated Netlify config for the pre-built deployment package (NO build command needed!)
+cat << 'EOF' > netlify-deploy-folder/netlify.toml
+# ==============================================================================
+# FixIt Netlify Deployment Configuration (Pre-Built Bundle)
+# ==============================================================================
+
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "none"
+
+# ─── Backend API Routes mapped to Netlify Serverless Function ────────────────
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/auth/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/diagnose"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/diagnose/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/health"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/health/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/worker/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/jobs/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/bookings/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/payments/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/webhooks/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/kyc/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/devices/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/bids/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/uploads/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# ─── React Router Single-Page Application (SPA) fallback routing ─────────────
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+EOF
 
 # Ensure all files including dot-folders (.netlify) are zipped cleanly
 (cd netlify-deploy-folder && zip -q -r ../fixit-netlify-deploy.zip . -x ".DS_Store" -x "*/.DS_Store")
